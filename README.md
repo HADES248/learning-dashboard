@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Learning Dashboard
 
-## Getting Started
+A student learning dashboard built with Next.js App Router, Supabase, Tailwind CSS, and Framer Motion.
 
-First, run the development server:
+## Setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Clone the repo
+2. Copy `.env.example` to `.env.local` and fill in your Supabase credentials
+3. Run `npm install`
+4. Run `npm run dev`
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Architecture
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Server vs Client Split**
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`CoursesGrid` is a React Server Component. It fetches course data directly from Supabase on the server using the environment variables. No API route is needed. The fetched data is passed as props to `CourseTile`, which is a Client Component because it uses Framer Motion animations and `useEffect` for the progress counter.
 
-## Learn More
+`Sidebar`, `HeroTile`, `ActivityTile`, and `CourseTile` are all Client Components since they require interactivity or animation.
 
-To learn more about Next.js, take a look at the following resources:
+**Suspense Boundary**
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`CoursesGrid` is wrapped in a `<Suspense>` boundary in `page.tsx`. While the server fetch is in flight, React renders `SkeletonTile` as the fallback. The skeletons use a CSS `pulse-skeleton` animation that operates on `opacity` only, preventing any layout shifts.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**Animations**
 
-## Deploy on Vercel
+All Framer Motion animations use `transform` (scale, translateY) and `opacity` exclusively. No `width`, `height`, or `top/left` properties are animated directly except for the progress bar width, which is a contained element that does not affect surrounding layout. Spring physics (`type: "spring"`) are used on all hover interactions. Staggered entrance is achieved via `delay` increments on each tile.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Environment Variables**
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Supabase credentials are stored in `.env.local` which is gitignored. The `.env.example` file documents which variables are required. Both variables are prefixed with `NEXT_PUBLIC_` because Supabase's anon key is safe to expose to the client, but the actual data fetching in `CoursesGrid` happens server-side.
+
+## Deployment
+
+Deploy to Vercel. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the Vercel environment variables panel.
